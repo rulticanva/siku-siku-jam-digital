@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detektif Sudut Siku-Siku Jam Digital</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    .segment { transition: all 0.3s ease; }
+    .segment-on { opacity: 1; }
+    .segment-off { opacity: 0.08; }
+    .right-angle-highlight {
+      animation: pulseGlow 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes pulseGlow {
+      0% { filter: drop-shadow(0 0 4px rgba(255,220,50,0.5)); }
+      100% { filter: drop-shadow(0 0 12px rgba(255,220,50,1)); }
+    }
+    @keyframes floatEmoji {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-60px) scale(1.3); opacity: 0; }
+    }
+    .float-emoji {
+      animation: floatEmoji 1.5s ease-out forwards;
+      position: absolute;
+      pointer-events: none;
+      font-size: 28px;
+    }
+    @keyframes bounceIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .bounce-in { animation: bounceIn 0.5s ease-out; }
+    .star-bg {
+      position: absolute;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      opacity: 0.3;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.15; transform: scale(0.8); }
+      50% { opacity: 0.5; transform: scale(1.2); }
+    }
+    .btn-fun {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-fun:active { transform: scale(0.95) !important; }
+    .btn-fun:hover { transform: scale(1.05); }
+    
+    .practice-angle-marker {
+      cursor: pointer;
+      transition: all 0.3s ease;
+      filter: drop-shadow(0 0 2px rgba(255,217,61,0.5));
+    }
+    .practice-angle-marker:hover {
+      filter: drop-shadow(0 0 8px rgba(255,217,61,1)) brightness(1.3);
+      transform: scale(1.15);
+    }
+    .practice-angle-marker.found {
+      animation: correctClick 0.5s ease;
+      filter: drop-shadow(0 0 12px rgba(107,255,150,1));
+    }
+    @keyframes correctClick {
+      0% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.5) rotate(-5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .practice-button-group {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .practice-stat {
+      text-align: center;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(108,99,255,0.2);
+      border: 1px solid rgba(108,99,255,0.4);
+    }
+
+    .score-badge {
+      transition: transform 0.3s ease;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full overflow-auto" style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 100%); font-family: 'Fredoka', sans-serif;">
+  <div id="app-wrapper" class="w-full h-full flex flex-col items-center p-4 relative" style="min-height: 100%;"><!-- Decorative stars -->
+   <div id="stars-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div><!-- Header -->
+   <header class="relative z-10 text-center mt-2 mb-4">
+    <div class="flex items-center justify-center gap-2 mb-1"><span class="text-3xl">🔍</span>
+     <h1 id="app-title" class="text-2xl md:text-3xl font-bold" style="color: #FFD93D;">Detektif Sudut Siku-Siku</h1><span class="text-3xl">📐</span>
+    </div>
+    <p id="instruction-text" class="text-sm md:text-base" style="color: #a8d8ea;">Atur waktu dan temukan sudut siku-siku pada angka digital! 🎯</p>
+   </header><!-- Time Input -->
+   <div class="relative z-10 flex items-center gap-3 mb-5">
+    <div class="flex flex-col items-center"><button onclick="changeTime('hour', 1)" class="btn-fun rounded-full w-10 h-10 flex items-center justify-center text-xl font-bold" style="background: #6C63FF; color: white;">▲</button>
+     <div id="hour-display" class="text-4xl font-bold my-1" style="font-family: 'Space Mono', monospace; color: #FFD93D;">
+      12
+     </div><button onclick="changeTime('hour', -1)" class="btn-fun rounded-full w-10 h-10 flex items-center justify-center text-xl font-bold" style="background: #6C63FF; color: white;">▼</button>
+    </div><span class="text-4xl font-bold" style="color: #FFD93D; font-family: 'Space Mono', monospace;">:</span>
+    <div class="flex flex-col items-center"><button onclick="changeTime('minute', 1)" class="btn-fun rounded-full w-10 h-10 flex items-center justify-center text-xl font-bold" style="background: #6C63FF; color: white;">▲</button>
+     <div id="minute-display" class="text-4xl font-bold my-1" style="font-family: 'Space Mono', monospace; color: #FFD93D;">
+      00
+     </div><button onclick="changeTime('minute', -1)" class="btn-fun rounded-full w-10 h-10 flex items-center justify-center text-xl font-bold" style="background: #6C63FF; color: white;">▼</button>
+    </div>
+   </div><!-- Digital Clock Display -->
+   <div id="clock-container" class="relative z-10 rounded-3xl p-5 md:p-6 mb-5 w-full max-w-lg" style="background: rgba(0,0,0,0.4); border: 3px solid #6C63FF; box-shadow: 0 0 30px rgba(108,99,255,0.3);">
+    <div id="digit-display" class="flex items-center justify-center gap-2 md:gap-4"><!-- SVG digits rendered here -->
+    </div>
+   </div><!-- Result Card -->
+   <div id="result-card" class="relative z-10 rounded-2xl p-4 md:p-5 w-full max-w-lg mb-4 bounce-in" style="background: linear-gradient(135deg, rgba(108,99,255,0.2), rgba(255,217,61,0.1)); border: 2px solid rgba(108,99,255,0.4);">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+     <div>
+      <p class="text-sm mb-1" style="color: #a8d8ea;">Jumlah Sudut Siku-Siku:</p>
+      <div class="flex items-center gap-2"><span id="angle-count" class="text-5xl font-bold" style="color: #FFD93D;">0</span> <span class="text-2xl" style="color: #a8d8ea;">sudut</span>
+      </div>
+     </div>
+     <div id="emoji-reaction" class="text-5xl">
+      🤔
+     </div>
+    </div>
+    <div id="detail-text" class="mt-3 text-sm leading-relaxed" style="color: #cce5ff;"></div>
+   </div><!-- Right Angle Reference -->
+   <div class="relative z-10 rounded-2xl p-4 w-full max-w-lg mb-4" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(168,216,234,0.2);">
+    <p class="font-semibold mb-3 flex items-center gap-2" style="color: #FFD93D;"><span>📖</span> Panduan: Apa itu Sudut Siku-Siku?</p>
+    <div class="flex items-start gap-3">
+     <svg width="60" height="60" viewbox="0 0 60 60" class="flex-shrink-0"><line x1="10" y1="50" x2="10" y2="10" stroke="#FFD93D" stroke-width="3" /> <line x1="10" y1="50" x2="50" y2="50" stroke="#FFD93D" stroke-width="3" /> <rect x="10" y="38" width="12" height="12" fill="none" stroke="#FF6B6B" stroke-width="2" /> <text x="30" y="35" fill="#a8d8ea" font-size="11" font-family="Fredoka">
+       90°
+      </text>
+     </svg>
+     <div class="text-xs leading-relaxed" style="color: #a8d8ea;">
+      Sudut siku-siku adalah sudut yang besarnya <strong style="color: #FFD93D;">90°</strong>. Pada angka digital, sudut siku-siku terbentuk di <strong style="color: #FFD93D;">pertemuan garis horizontal dan vertikal</strong>. Perhatikan setiap sudut pada tiap segmen angka! Sudut siku-siku ditandai kotak kecil berwarna kuning. ⬛
+     </div>
+    </div>
+   </div><!-- Quick Time Buttons -->
+   <div class="relative z-10 w-full max-w-lg mb-6">
+    <p class="text-xs mb-2 text-center" style="color: #a8d8ea;">⚡ Coba waktu ini:</p>
+    <div class="flex flex-wrap justify-center gap-2"><button onclick="setTime(7,10)" class="btn-fun px-3 py-1.5 rounded-full text-xs font-semibold" style="background: rgba(108,99,255,0.3); color: #FFD93D; border: 1px solid rgba(108,99,255,0.5);">07:10</button> <button onclick="setTime(11,11)" class="btn-fun px-3 py-1.5 rounded-full text-xs font-semibold" style="background: rgba(108,99,255,0.3); color: #FFD93D; border: 1px solid rgba(108,99,255,0.5);">11:11</button> <button onclick="setTime(8,8)" class="btn-fun px-3 py-1.5 rounded-full text-xs font-semibold" style="background: rgba(108,99,255,0.3); color: #FFD93D; border: 1px solid rgba(108,99,255,0.5);">08:08</button> <button onclick="setTime(12,34)" class="btn-fun px-3 py-1.5 rounded-full text-xs font-semibold" style="background: rgba(108,99,255,0.3); color: #FFD93D; border: 1px solid rgba(108,99,255,0.5);">12:34</button> <button onclick="setTime(0,0)" class="btn-fun px-3 py-1.5 rounded-full text-xs font-semibold" style="background: rgba(108,99,255,0.3); color: #FFD93D; border: 1px solid rgba(108,99,255,0.5);">00:00</button>
+    </div>
+   </div>
+  </div>
+  <script>
+    // State
+    let currentHour = 12;
+    let currentMinute = 0;
+    let practiceMode = false;
+    let practiceDigit = 0;
+    let practiceFoundAngles = [];
+    let practiceAllAngles = [];
+
+    // 7-segment definitions: [top, topRight, bottomRight, bottom, bottomLeft, topLeft, middle]
+    const SEGMENTS = {
+      0: [1,1,1,1,1,1,0],
+      1: [0,1,1,0,0,0,0],
+      2: [1,1,0,1,1,0,1],
+      3: [1,1,1,1,0,0,1],
+      4: [0,1,1,0,0,1,1],
+      5: [1,0,1,1,0,1,1],
+      6: [1,0,1,1,1,1,1],
+      7: [1,1,1,0,0,0,0],
+      8: [1,1,1,1,1,1,1],
+      9: [1,1,1,1,0,1,1]
+    };
+
+    // Right angles per digit - counted at segment junctions
+    // Each right angle forms where a horizontal segment meets a vertical segment
+    const RIGHT_ANGLES = {
+      0: 4, // 4 corners of the rectangle
+      1: 0, // just vertical lines, no junctions with horizontal
+      2: 4, // top-right of top, top of middle from right, bottom of middle from left, bottom-left of bottom
+      3: 4, // similar pattern
+      4: 2, // where middle meets verticals
+      5: 4, // mirror of 2
+      6: 5, // like 5 but extra corner at bottom-left
+      7: 1, // only top-right corner
+      8: 8, // all corners: top has 2, middle has 4 (2 each side), bottom has 2... actually let me recount
+      9: 5  // like 4 + top rectangle
+    };
+
+    // More accurate right angle counts based on segment junction analysis:
+    // A right angle forms at every point where an ON horizontal segment end meets an ON vertical segment end
+    function countRightAngles(digit) {
+      const s = SEGMENTS[digit];
+      // s = [top, topRight, bottomRight, bottom, bottomLeft, topLeft, middle]
+      // Segments: 0=top(H), 1=topRight(V), 2=bottomRight(V), 3=bottom(H), 4=bottomLeft(V), 5=topLeft(V), 6=middle(H)
+      
+      let count = 0;
+      
+      // Top-left corner: top(0) meets topLeft(5)
+      if (s[0] && s[5]) count++;
+      // Top-right corner: top(0) meets topRight(1)
+      if (s[0] && s[1]) count++;
+      // Middle-left top: middle(6) meets topLeft(5)
+      if (s[6] && s[5]) count++;
+      // Middle-right top: middle(6) meets topRight(1)
+      if (s[6] && s[1]) count++;
+      // Middle-left bottom: middle(6) meets bottomLeft(4)
+      if (s[6] && s[4]) count++;
+      // Middle-right bottom: middle(6) meets bottomRight(2)
+      if (s[6] && s[2]) count++;
+      // Bottom-left corner: bottom(3) meets bottomLeft(4)
+      if (s[3] && s[4]) count++;
+      // Bottom-right corner: bottom(3) meets bottomRight(2)
+      if (s[3] && s[2]) count++;
+      
+      return count;
+    }
+
+    function changeTime(unit, delta) {
+      if (unit === 'hour') {
+        currentHour = (currentHour + delta + 24) % 24;
+      } else {
+        currentMinute = (currentMinute + delta + 60) % 60;
+      }
+      updateDisplay();
+    }
+
+    function setTime(h, m) {
+      currentHour = h;
+      currentMinute = m;
+      updateDisplay();
+    }
+
+    function updateDisplay() {
+      document.getElementById('hour-display').textContent = String(currentHour).padStart(2, '0');
+      document.getElementById('minute-display').textContent = String(currentMinute).padStart(2, '0');
+      renderDigits();
+    }
+
+    function createDigitSVG(digit, highlightAngles) {
+      const s = SEGMENTS[digit];
+      const W = 52, H = 90;
+      const pad = 4, thick = 7, gap = 2;
+
+      // Segment coordinates as polygons
+      // Horizontal segments: pointed ends
+      // Vertical segments: pointed ends
+      const segColor = '#00e5ff';
+      const offColor = 'rgba(0,229,255,0.07)';
+      const angleColor = '#FFD93D';
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="52" height="90" class="segment">`;
+
+      // Helper to create horizontal segment (pointed hexagon)
+      function hSeg(x, y, w) {
+        const h2 = thick / 2;
+        return `${x+h2},${y} ${x+w-h2},${y} ${x+w},${y+h2} ${x+w-h2},${y+thick} ${x+h2},${y+thick} ${x},${y+h2}`;
+      }
+
+      // Helper to create vertical segment (pointed hexagon)
+      function vSeg(x, y, h) {
+        const w2 = thick / 2;
+        return `${x+w2},${y} ${x+thick},${y+w2} ${x+thick},${y+h-w2} ${x+w2},${y+h} ${x},${y+h-w2} ${x},${y+w2}`;
+      }
+
+      const segDefs = [
+        { type: 'h', pts: hSeg(pad+gap, pad, W-2*pad-2*gap) },           // 0: top
+        { type: 'v', pts: vSeg(W-pad-thick, pad+gap, H/2-pad-gap) },     // 1: topRight
+        { type: 'v', pts: vSeg(W-pad-thick, H/2+gap, H/2-pad-gap) },     // 2: bottomRight
+        { type: 'h', pts: hSeg(pad+gap, H-pad-thick, W-2*pad-2*gap) },   // 3: bottom
+        { type: 'v', pts: vSeg(pad, H/2+gap, H/2-pad-gap) },             // 4: bottomLeft
+        { type: 'v', pts: vSeg(pad, pad+gap, H/2-pad-gap) },             // 5: topLeft
+        { type: 'h', pts: hSeg(pad+gap, H/2-thick/2, W-2*pad-2*gap) },   // 6: middle
+      ];
+
+      segDefs.forEach((seg, i) => {
+        const on = s[i];
+        const cls = on ? 'segment-on' : 'segment-off';
+        svg += `<polygon points="${seg.pts}" fill="${on ? segColor : offColor}" class="${cls}" />`;
+      });
+
+      // Draw right angle markers
+      if (highlightAngles) {
+        const markerSize = 6;
+        const corners = [
+          // [condition, x, y, flipX, flipY]
+          [s[0] && s[5], pad+thick, pad+thick, false, false],           // top-left
+          [s[0] && s[1], W-pad-thick, pad+thick, true, false],          // top-right
+          [s[6] && s[5], pad+thick, H/2-thick/2+thick, false, true],    // mid-left-top
+          [s[6] && s[1], W-pad-thick, H/2-thick/2+thick, true, true],   // mid-right-top
+          [s[6] && s[4], pad+thick, H/2+thick/2, false, false],         // mid-left-bottom
+          [s[6] && s[2], W-pad-thick, H/2+thick/2, true, false],        // mid-right-bottom
+          [s[3] && s[4], pad+thick, H-pad-thick, false, true],          // bottom-left
+          [s[3] && s[2], W-pad-thick, H-pad-thick, true, true],         // bottom-right
+        ];
+
+        corners.forEach(([cond, cx, cy, fx, fy]) => {
+          if (!cond) return;
+          const dx = fx ? -markerSize : 0;
+          const dy = fy ? -markerSize : 0;
+          svg += `<rect x="${cx + dx}" y="${cy + dy}" width="${markerSize}" height="${markerSize}" fill="none" stroke="${angleColor}" stroke-width="1.5" class="right-angle-highlight" />`;
+        });
+      }
+
+      svg += '</svg>';
+      return svg;
+    }
+
+    function renderDigits() {
+      const digits = [
+        Math.floor(currentHour / 10),
+        currentHour % 10,
+        Math.floor(currentMinute / 10),
+        currentMinute % 10
+      ];
+
+      const container = document.getElementById('digit-display');
+
+      let html = '';
+      let totalAngles = 0;
+      const perDigit = [];
+
+      digits.forEach((d, i) => {
+        const angles = countRightAngles(d);
+        totalAngles += angles;
+        perDigit.push({ digit: d, angles });
+
+        html += createDigitSVG(d, true);
+        if (i === 1) {
+          // Colon between hour and minute
+          html += `<div class="flex flex-col gap-3 mx-1">
+            <div class="w-3 h-3 rounded-full" style="background: #00e5ff;"></div>
+            <div class="w-3 h-3 rounded-full" style="background: #00e5ff;"></div>
+          </div>`;
+        }
+      });
+
+      container.innerHTML = html;
+
+      // Update result
+      const countEl = document.getElementById('angle-count');
+      const oldCount = parseInt(countEl.textContent);
+      countEl.textContent = totalAngles;
+      if (totalAngles !== oldCount) {
+        countEl.parentElement.parentElement.parentElement.classList.remove('bounce-in');
+        void countEl.offsetWidth;
+        countEl.parentElement.parentElement.parentElement.classList.add('bounce-in');
+      }
+
+      // Emoji reaction
+      const emoji = document.getElementById('emoji-reaction');
+      if (totalAngles === 0) emoji.textContent = '😮';
+      else if (totalAngles <= 4) emoji.textContent = '🙂';
+      else if (totalAngles <= 10) emoji.textContent = '😄';
+      else if (totalAngles <= 16) emoji.textContent = '🤩';
+      else emoji.textContent = '🏆';
+
+      // Detail
+      const detail = document.getElementById('detail-text');
+      const timeStr = `${String(currentHour).padStart(2,'0')}:${String(currentMinute).padStart(2,'0')}`;
+      const parts = perDigit.map((p, i) => `angka <strong style="color:#00e5ff;">${p.digit}</strong> = <strong style="color:#FFD93D;">${p.angles}</strong>`);
+      detail.innerHTML = `⏰ Pada jam <strong style="color:#FFD93D;">${timeStr}</strong>: ${parts.join(', ')}. Total = <strong style="color:#FFD93D;">${totalAngles}</strong> sudut siku-siku!`;
+    }
+
+    // Practice mode functions
+    function changePracticeDigit(delta) {
+      practiceDigit = (practiceDigit + delta + 10) % 10;
+      practiceFoundAngles = [];
+      renderPracticeDigit();
+    }
+
+    function resetPractice() {
+      practiceFoundAngles = [];
+      renderPracticeDigit();
+    }
+
+    function onAngleClick(angleId) {
+      if (practiceFoundAngles.includes(angleId)) return;
+      
+      practiceFoundAngles.push(angleId);
+      
+      document.getElementById('practice-score').textContent = practiceFoundAngles.length;
+      
+      // Animate the marker
+      const marker = document.querySelector(`[data-angle="${angleId}"]`);
+      if (marker) {
+        marker.classList.add('found');
+      }
+      
+      // Check if all found
+      if (practiceFoundAngles.length === practiceAllAngles.length) {
+        setTimeout(() => {
+          const msg = document.createElement('div');
+          msg.style.cssText = 'position:fixed;top:30%;left:50%;transform:translateX(-50%);background:rgba(107,255,150,0.95);color:#000;padding:20px 40px;border-radius:15px;font-weight:bold;font-size:20px;z-index:9999;box-shadow:0 10px 40px rgba(107,255,150,0.4);';
+          msg.textContent = '✅ Sempurna! Semua sudut ditemukan!';
+          document.body.appendChild(msg);
+          setTimeout(() => msg.remove(), 2500);
+        }, 300);
+      }
+    }
+
+    function renderPracticeDigit() {
+      const digit = practiceDigit;
+      const s = SEGMENTS[digit];
+      const W = 100, H = 160;
+      const pad = 8, thick = 13, gap = 3;
+
+      const segColor = '#00e5ff';
+      const offColor = 'rgba(0,229,255,0.07)';
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100" height="160" style="filter: drop-shadow(0 0 25px rgba(0,229,255,0.4));">`;
+
+      function hSeg(x, y, w) {
+        const h2 = thick / 2;
+        return `${x+h2},${y} ${x+w-h2},${y} ${x+w},${y+h2} ${x+w-h2},${y+thick} ${x+h2},${y+thick} ${x},${y+h2}`;
+      }
+
+      function vSeg(x, y, h) {
+        const w2 = thick / 2;
+        return `${x+w2},${y} ${x+thick},${y+w2} ${x+thick},${y+h-w2} ${x+w2},${y+h} ${x},${y+h-w2} ${x},${y+w2}`;
+      }
+
+      const segDefs = [
+        { pts: hSeg(pad+gap, pad, W-2*pad-2*gap) },           // 0: top
+        { pts: vSeg(W-pad-thick, pad+gap, H/2-pad-gap) },     // 1: topRight
+        { pts: vSeg(W-pad-thick, H/2+gap, H/2-pad-gap) },     // 2: bottomRight
+        { pts: hSeg(pad+gap, H-pad-thick, W-2*pad-2*gap) },   // 3: bottom
+        { pts: vSeg(pad, H/2+gap, H/2-pad-gap) },             // 4: bottomLeft
+        { pts: vSeg(pad, pad+gap, H/2-pad-gap) },             // 5: topLeft
+        { pts: hSeg(pad+gap, H/2-thick/2, W-2*pad-2*gap) },   // 6: middle
+      ];
+
+      segDefs.forEach((seg, i) => {
+        const on = s[i];
+        svg += `<polygon points="${seg.pts}" fill="${on ? segColor : offColor}" class="segment-${on?'on':'off'}" />`;
+      });
+
+      // Draw clickable angle markers - much larger and easier to click
+      const markerSize = 16;
+      const corners = [
+        { id: 'tl', cond: s[0] && s[5], x: pad+thick+2, y: pad+thick+2 },
+        { id: 'tr', cond: s[0] && s[1], x: W-pad-thick-2, y: pad+thick+2 },
+        { id: 'mlt', cond: s[6] && s[5], x: pad+thick+2, y: H/2-thick/2+thick },
+        { id: 'mrt', cond: s[6] && s[1], x: W-pad-thick-2, y: H/2-thick/2+thick },
+        { id: 'mlb', cond: s[6] && s[4], x: pad+thick+2, y: H/2+thick/2 },
+        { id: 'mrb', cond: s[6] && s[2], x: W-pad-thick-2, y: H/2+thick/2 },
+        { id: 'bl', cond: s[3] && s[4], x: pad+thick+2, y: H-pad-thick-2 },
+        { id: 'br', cond: s[3] && s[2], x: W-pad-thick-2, y: H-pad-thick-2 }
+      ];
+
+      corners.forEach(c => {
+        if (!c.cond) return;
+        const found = practiceFoundAngles.includes(c.id);
+        const fillColor = found ? '#6BFF96' : '#FFD93D';
+        const radius = found ? markerSize/2 : markerSize/3;
+        
+        svg += `<g data-angle="${c.id}" class="practice-angle-marker ${found?'found':''}" onclick="onAngleClick('${c.id}')" style="cursor:pointer;">`;
+        svg += `<circle cx="${c.x}" cy="${c.y}" r="${markerSize}" fill="${fillColor}" opacity="${found ? '0.9' : '0.6'}" />`;
+        svg += `<circle cx="${c.x}" cy="${c.y}" r="${markerSize-2}" fill="none" stroke="${fillColor}" stroke-width="1.5" opacity="0.8" />`;
+        if (!found) svg += `<text x="${c.x}" y="${c.y + 2}" text-anchor="middle" font-size="12" fill="#000" font-weight="bold" opacity="0.7">?</text>`;
+        else svg += `<text x="${c.x}" y="${c.y + 2}" text-anchor="middle" font-size="14" fill="#000" font-weight="bold">✓</text>`;
+        svg += `</g>`;
+      });
+
+      svg += '</svg>';
+      
+      // Update display
+      document.getElementById('practice-display').innerHTML = svg;
+      document.getElementById('practice-digit-number').textContent = digit;
+      document.getElementById('practice-total').textContent = corners.filter(c => c.cond).length;
+      document.getElementById('practice-score').textContent = practiceFoundAngles.length;
+      
+      // Store all angles for this digit
+      practiceAllAngles = corners.filter(c => c.cond).map(c => c.id);
+    }
+
+    // Decorative stars
+    function createStars() {
+      const container = document.getElementById('stars-container');
+      for (let i = 0; i < 30; i++) {
+        const star = document.createElement('div');
+        star.className = 'star-bg';
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 100 + '%';
+        star.style.background = ['#FFD93D', '#00e5ff', '#6C63FF', '#FF6B6B'][Math.floor(Math.random()*4)];
+        star.style.animation = `twinkle ${2 + Math.random()*3}s ease-in-out infinite`;
+        star.style.animationDelay = Math.random() * 3 + 's';
+        container.appendChild(star);
+      }
+    }
+
+    // Element SDK
+    const defaultConfig = {
+      app_title: 'Detektif Sudut Siku-Siku',
+      instruction_text: 'Atur waktu dan temukan sudut siku-siku pada angka digital! 🎯',
+      background_color: '#1a1a2e',
+      accent_color: '#6C63FF',
+      highlight_color: '#FFD93D',
+      text_color: '#a8d8ea',
+      digit_color: '#00e5ff',
+      font_family: 'Fredoka',
+      font_size: 16
+    };
+
+    function applyConfig(config) {
+      const c = { ...defaultConfig, ...config };
+      document.getElementById('app-title').textContent = c.app_title;
+      document.getElementById('instruction-text').textContent = c.instruction_text;
+
+      const font = c.font_family || defaultConfig.font_family;
+      const baseSize = c.font_size || defaultConfig.font_size;
+
+      document.getElementById('app-title').style.fontFamily = `${font}, Fredoka, sans-serif`;
+      document.getElementById('app-title').style.fontSize = `${baseSize * 1.75}px`;
+      document.getElementById('app-title').style.color = c.highlight_color;
+      document.getElementById('instruction-text').style.fontFamily = `${font}, Fredoka, sans-serif`;
+      document.getElementById('instruction-text').style.fontSize = `${baseSize * 0.9}px`;
+      document.getElementById('instruction-text').style.color = c.text_color;
+
+      document.body.style.background = `linear-gradient(135deg, ${c.background_color} 0%, #16213e 40%, #0f3460 100%)`;
+
+      // Accent color on buttons
+      document.querySelectorAll('.btn-fun').forEach(btn => {
+        if (btn.style.background && btn.style.background.includes('rgba')) return;
+        btn.style.background = c.accent_color;
+      });
+
+      document.getElementById('clock-container').style.borderColor = c.accent_color;
+    }
+
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => applyConfig(config),
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+          { get: () => config.digit_color || defaultConfig.digit_color, set: (v) => { config.digit_color = v; window.elementSdk.setConfig({ digit_color: v }); } },
+          { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+          { get: () => config.highlight_color || defaultConfig.highlight_color, set: (v) => { config.highlight_color = v; window.elementSdk.setConfig({ highlight_color: v }); } },
+          { get: () => config.accent_color || defaultConfig.accent_color, set: (v) => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); } },
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+        }
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['app_title', config.app_title || defaultConfig.app_title],
+        ['instruction_text', config.instruction_text || defaultConfig.instruction_text]
+      ])
+    });
+
+    createStars();
+    updateDisplay();
+    lucide.createIcons();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ec71632c466ea7b',t:'MTc3NjIxNTU5Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
